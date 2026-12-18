@@ -27,7 +27,7 @@
 +import MapKit
  import SwiftUI
  
- /// A titled section of Home: rows, top to bottom, in one glass panel under a small heading,
+ /// A titled section of Home: rows in one glass panel under a small heading,
 @@ -672,25 +673,177 @@
  
  struct LocationRow: View {
@@ -325,17 +325,18 @@
          self.clipboard = clipboard
          self.haptics = haptics
 @@ -115,6 +122,16 @@
-         pendingCapacityGiB = try values.decodeIfPresent(Double.self, forKey: .manualLatitude)
-         longitude = try values.decodeIfPresent(Double.self, forKey: .manualLongitude)
-         if let latitude, let longitude, latitude.isFinite, longitude.isFinite,
-            (-90...90).contains(latitude), (-180...180).contains(longitude) {
-            manualLatitude = latitude
-            manualLongitude = longitude
-        } else {
-            manualLatitude = nil
-            manualLongitude = nil
-        }
-        bluetooth = try values.decodeIfPresent(Bool.self, forKey: .bluetooth) ?? false
++        let latitude = try values.decodeIfPresent(Double.self, forKey: .manualLatitude)
++        let longitude = try values.decodeIfPresent(Double.self, forKey: .manualLongitude)
++        if let latitude, let longitude, latitude.isFinite, longitude.isFinite,
++            (-90...90).contains(latitude), (-180...180).contains(longitude)
++        {
++            manualLatitude = latitude
++            manualLongitude = longitude
++        } else {
++            manualLatitude = nil
++            manualLongitude = nil
++        }
+         bluetooth = try values.decodeIfPresent(Bool.self, forKey: .bluetooth) ?? false
         clipboard = try values.decodeIfPresent(Bool.self, forKey: .clipboard) ?? false
         includeInBackups = try values.decode(Bool.self, forKey: .includeInBackups)
 --- a/Andarium/AndariumCore/Sources/AndariumCore/LocationSession.swift
