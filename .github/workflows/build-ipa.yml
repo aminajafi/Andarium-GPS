@@ -53,6 +53,27 @@ jobs:
           del lines[matches[0]]
           path.write_text("".join(lines))
           PY
+          # Apply the first RABOTEC AppleDroid product-branding layer.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          app = Path("source/Andarium/Andarium/Shared/AndariumApp.swift")
+          source = app.read_text()
+          old = """                case .home:
+                    HomeView(hints: entry.hints)"""
+          new = """                case .home:
+                    RabotecHomeGate(hints: entry.hints)"""
+          if source.count(old) != 1:
+              raise SystemExit(f"Expected exactly one RootView home entry, found {source.count(old)}")
+          app.write_text(source.replace(old, new, 1))
+
+          home = Path("source/Andarium/Andarium/Shared/HomeView.swift")
+          source = home.read_text()
+          old = '.navigationTitle("Andarium")'
+          if source.count(old) != 1:
+              raise SystemExit(f"Expected exactly one Home navigation title, found {source.count(old)}")
+          home.write_text(source.replace(old, '.navigationTitle("AppleDroid")', 1))
+          PY
           git -C source diff --check
           git -C source status --short
 
