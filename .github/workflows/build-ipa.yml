@@ -39,14 +39,17 @@ jobs:
           git -C source apply "$GITHUB_WORKSPACE/patch-source/patches/manual-gps.patch"
           git -C source diff --check
           # Xcode 27.1 SDK does not expose CMMotionManager.authorizationStatus.
-          # Remove only the optional authorization-status query; motion sensing remains enabled.
+          # Remove only the executable optional authorization-status query.
           python3 - <<'PY'
           from pathlib import Path
           path = Path("source/Andarium/Andarium/Live/MotionSensors.swift")
           lines = path.read_text().splitlines(keepends=True)
-          matches = [i for i, line in enumerate(lines) if "CMMotionManager.authorizationStatus" in line]
+          matches = [
+              i for i, line in enumerate(lines)
+              if "if #available" in line and "CMMotionManager.authorizationStatus" in line
+          ]
           if len(matches) != 1:
-              raise SystemExit(f"Expected one CoreMotion authorization query, found {len(matches)}")
+              raise SystemExit(f"Expected one executable CoreMotion authorization query, found {len(matches)}")
           del lines[matches[0]]
           path.write_text("".join(lines))
           PY
