@@ -1,0 +1,128 @@
+name: Build unsigned Andarium IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned iOS IPA
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Checkout Andarium-GPS
+        uses: actions/checkout@v4
+
+      - name: Checkout Manual GPS patch branch
+        uses: actions/checkout@v4
+        with:
+          repository: aminajafi/Andarium-GPS
+          ref: feature/manual-gps
+          path: patch-source
+
+      - name: Checkout upstream Andarium 1.3
+        uses: actions/checkout@v4
+        with:
+          repository: imxieyi/Kernarium
+          ref: andarium-1.3
+          path: source
+          fetch-depth: 0
+
+      - name: Verify and apply Manual GPS patch
+        run: |
+          git -C source apply --check "$GITHUB_WORKSPACE/patch-source/patches/manual-gps.patch"
+          git -C source apply "$GITHUB_WORKSPACE/patch-source/patches/manual-gps.patch"
+          git -C source diff --check
+          git -C source status --short
+
+      - name: Install build tools
+        run: |
+          brew install cmake ninja meson pkg-config autoconf automake gettext libtool gperf groff python@3.12
+          echo "$(brew --prefix python@3.12)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix gettext)/bin" >> "$GITHUB_PATH"
+          brew link --force gettext
+          xcodebuild -version
+          major="$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')"
+          if [ "$major" -lt 27 ]; then
+            echo "Andarium 1.3 requires Xcode 27 or newer; found Xcode $major" >&2
+            exit 1
+          fi
+          xcodebuild -downloadComponent MetalToolchain
+          python3 --version
+          cmake --version
+          ninja --version
+
+      - name: Download accepted Andarium 1.3 artifacts
+        env:
+          PREBUILT: ${{ runner.temp }}/andarium-prebuilt
+        run: |
+          set -euo pipefail
+          mkdir -p "$PREBUILT" source/.build/kernel/artifacts
+          base="https://github.com/imxieyi/Kernarium/releases/download/andarium-1.3"
+          curl -fL --retry 5 "$base/android-6.18-arm64-4k-20261213-k61867r2-android-arm64.tar.gz" -o "$PREBUILT/kernel.tar.gz"
+          curl -fL --retry 5 "$base/lineage24-mainline6.18-4k-20261214-los24-r39.tar.gz" -o "$PREBUILT/android-release.tar.gz"
+          curl -fL --retry 5 "$base/lineage24-mainline6.18-4k-20261214-los24-r39-aot.tar.gz" -o "$PREBUILT/android-aot.tar.gz"
+          tar -xzf "$PREBUILT/kernel.tar.gz" -C source/.build/kernel/artifacts
+          tar -xzf "$PREBUILT/android-release.tar.gz" -C "$PREBUILT"
+          tar -xzf "$PREBUILT/android-aot.tar.gz" -C "$PREBUILT"
+          python3 source/android/lineage-24/tools/install-release.py \
+            --source "$PREBUILT/lineage24-mainline6.18-4k-20261214-los24-r39" \
+            --aot-artifact "$PREBUILT/lineage24-mainline6.18-4k-20261214-los24-r39-aot"
+
+      - name: Prepare pinned dependency sources
+        working-directory: source
+        run: |
+          dependencies/prepare.sh --product apple-gpu-vulkan-experiment --product ios-network
+
+      - name: Build iOS dependency prefixes
+        working-directory: source
+        run: |
+          dependencies/build-apple-gpu.sh --platform ios --jobs 4
+          dependencies/build-ios-network.sh --platform ios --jobs 4
+
+      - name: Build Android runtime and package frameworks
+        working-directory: source
+        run: |
+          cmake --preset kernarium-ios-device-android
+          cmake --build --preset kernarium-ios-device-android --parallel 4
+          Kernarium/scripts/package-ios-frameworks.sh --runtimes android
+          python3 Andarium/scripts/stage-system-image.py
+
+      - name: Resolve Xcode packages
+        working-directory: source
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Andarium/Andarium.xcodeproj -scheme Andarium
+
+      - name: Archive unsigned app
+        working-directory: source
+        env:
+          ARCHIVE_PATH: ${{ runner.temp }}/Andarium-GPS.xcarchive
+        run: |
+          xcodebuild archive \
+            -project Andarium/Andarium.xcodeproj \
+            -scheme Andarium \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=21
+          mkdir -p "${{ runner.temp }}/ipa/Payload"
+          ditto "$ARCHIVE_PATH/Products/Applications/Andarium.app" \
+            "${{ runner.temp }}/ipa/Payload/Andarium.app"
+          cd "${{ runner.temp }}/ipa"
+          /usr/bin/zip -qry "${{ runner.temp }}/Andarium-GPS-unsigned.ipa" Payload
+          unzip -t "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
+          shasum -a 256 "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Andarium-GPS-unsigned-IPA
+          path: ${{ runner.temp }}/Andarium-GPS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
