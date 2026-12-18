@@ -73,6 +73,11 @@ jobs:
           if source.count(old) != 1:
               raise SystemExit(f"Expected exactly one Home navigation title, found {source.count(old)}")
           home.write_text(source.replace(old, '.navigationTitle("AppleDroid")', 1))
+          import shutil
+          shutil.copyfile(
+              Path("branding/RabotecOnboarding.swift"),
+              Path("source/Andarium/Andarium/Shared/RabotecOnboarding.swift"),
+          )
           PY
           git -C source diff --check
           git -C source status --short
@@ -156,19 +161,20 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$ARCHIVE_PATH" \
             CODE_SIGNING_ALLOWED=NO \
-            CURRENT_PROJECT_VERSION=21
+            INFOPLIST_KEY_CFBundleDisplayName="RABOTEC AppleDroid" \
+            CURRENT_PROJECT_VERSION=22
           mkdir -p "${{ runner.temp }}/ipa/Payload"
           ditto "$ARCHIVE_PATH/Products/Applications/Andarium.app" \
             "${{ runner.temp }}/ipa/Payload/Andarium.app"
           cd "${{ runner.temp }}/ipa"
-          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
-          unzip -t "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
-          shasum -a 256 "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload "${{ runner.temp }}/RABOTEC-AppleDroid-unsigned.ipa"
+          unzip -t "${{ runner.temp }}/RABOTEC-AppleDroid-unsigned.ipa"
+          shasum -a 256 "${{ runner.temp }}/RABOTEC-AppleDroid-unsigned.ipa"
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Andarium-GPS-unsigned-IPA
-          path: ${{ runner.temp }}/Andarium-GPS-unsigned.ipa
+          name: RABOTEC-AppleDroid-unsigned-IPA
+          path: ${{ runner.temp }}/RABOTEC-AppleDroid-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
