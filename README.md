@@ -56,7 +56,20 @@ This project contains iOS and Android components and may require:
 * Android build tools
 * Git
 
-Automated iOS builds may use GitHub Actions with macOS runners.
+### Build an unsigned IPA
+
+1. Open the repository's **Actions** tab.
+2. Select **Build unsigned Andarium IPA**.
+3. Choose **Run workflow** on the `main` branch.
+4. When the run completes, download the `Andarium-GPS-unsigned-IPA` artifact.
+
+The workflow checks out the upstream `andarium-1.3` source, applies the Manual GPS patch from `feature/manual-gps`, downloads and verifies the accepted Android kernel/system/AOT artifacts, builds the iOS runtime frameworks, and packages an unsigned IPA on a macOS runner.
+
+The IPA is intentionally unsigned. You must sign it yourself with a compatible sideloading tool. Installation may require signing support for the app's required entitlements; an unsigned archive is not guaranteed to work with every signer.
+
+### Current implementation
+
+The `feature/manual-gps` branch contains the experimental Manual GPS implementation: per-guest coordinate persistence, Apple MapKit search and map selection, and a GNSS location source that does not request or modify the host iPhone's GPS. It has not yet been validated on a physical iPhone.
 
 Project Status
 
