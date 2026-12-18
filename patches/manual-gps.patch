@@ -28,7 +28,7 @@
  import SwiftUI
  
  /// A titled section of Home: rows in one glass panel under a small heading,
-@@ -672,25 +673,177 @@
+@@ -672,25 +673,186 @@
  
  struct LocationRow: View {
      @Environment(AppModel.self) private var model
@@ -238,7 +238,7 @@
      /// active, since the person may have changed it in Settings.
 --- a/Andarium/Andarium/Shared/Model.swift
 +++ b/Andarium/Andarium/Shared/Model.swift
-@@ -3225,8 +3225,30 @@
+@@ -3225,8 +3225,31 @@
      /// the question is under way. Access that was refused or taken away, or
      /// Location Services off, shows it off, and the guest gets no position.
      var locationShownOn: Bool {
