@@ -42,14 +42,13 @@ jobs:
           # Remove only the optional authorization-status query; motion sensing remains enabled.
           python3 - <<'PY'
           from pathlib import Path
-          import re
           path = Path("source/Andarium/Andarium/Live/MotionSensors.swift")
-          text = path.read_text()
-          pattern = re.compile(r"^[ \\t]*if #available\\(iOS 27\\.2, \\*\\) \\{ return CMMotionManager\\.authorizationStatus \\}\\r?\\n", re.MULTILINE)
-          text, count = pattern.subn("", text, count=1)
-          if count != 1:
-              raise SystemExit(f"Expected one CoreMotion compatibility line, found {count}")
-          path.write_text(text)
+          lines = path.read_text().splitlines(keepends=True)
+          matches = [i for i, line in enumerate(lines) if "CMMotionManager.authorizationStatus" in line]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one CoreMotion authorization query, found {len(matches)}")
+          del lines[matches[0]]
+          path.write_text("".join(lines))
           PY
           git -C source diff --check
           git -C source status --short
