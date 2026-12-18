@@ -38,6 +38,19 @@ jobs:
           git -C source apply --check "$GITHUB_WORKSPACE/patch-source/patches/manual-gps.patch"
           git -C source apply "$GITHUB_WORKSPACE/patch-source/patches/manual-gps.patch"
           git -C source diff --check
+          # Xcode 27.1 SDK does not expose CMMotionManager.authorizationStatus.
+          # Keep motion-permission reporting optional on this runner.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("source/Andarium/Andarium/Live/MotionSensors.swift")
+          text = path.read_text()
+          old = """                if #available(iOS 27.2, *) { return CMMotionManager.authorizationStatus }
+                return nil"""
+          if old not in text:
+              raise SystemExit("Expected CoreMotion authorization compatibility block was not found")
+          path.write_text(text.replace(old, "                return nil", 1))
+          PY
+          git -C source diff --check
           git -C source status --short
 
       - name: Install build tools
