@@ -67,6 +67,9 @@ jobs:
           curl -fL --retry 5 "$base/android-6.18-arm64-4k-20261213-k61867r2-android-arm64.tar.gz" -o "$PREBUILT/kernel.tar.gz"
           curl -fL --retry 5 "$base/lineage24-mainline6.18-4k-20261214-los24-r39.tar.gz" -o "$PREBUILT/android-release.tar.gz"
           curl -fL --retry 5 "$base/lineage24-mainline6.18-4k-20261214-los24-r39-aot.tar.gz" -o "$PREBUILT/android-aot.tar.gz"
+          printf '%s  %s\\n' 'd1f2a03df395d528777b5b27108cddfade53f17ffc939dbb902a1aac9a0b0eee' "$PREBUILT/kernel.tar.gz" | shasum -a 256 -c -
+          printf '%s  %s\\n' 'a582da30c0959f20a898adb488bb3ec63cd4c6ead4516b1ee4e8b30dbd9e483d' "$PREBUILT/android-release.tar.gz" | shasum -a 256 -c -
+          printf '%s  %s\\n' 'db2fe32e7d048d72fcbe4980aa557b2ada9e11ccc1563634557d0f972cd92c74' "$PREBUILT/android-aot.tar.gz" | shasum -a 256 -c -
           tar -xzf "$PREBUILT/kernel.tar.gz" -C source/.build/kernel/artifacts
           tar -xzf "$PREBUILT/android-release.tar.gz" -C "$PREBUILT"
           tar -xzf "$PREBUILT/android-aot.tar.gz" -C "$PREBUILT"
@@ -115,7 +118,7 @@ jobs:
           ditto "$ARCHIVE_PATH/Products/Applications/Andarium.app" \
             "${{ runner.temp }}/ipa/Payload/Andarium.app"
           cd "${{ runner.temp }}/ipa"
-          /usr/bin/zip -qry "${{ runner.temp }}/Andarium-GPS-unsigned.ipa" Payload
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
           unzip -t "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
           shasum -a 256 "${{ runner.temp }}/Andarium-GPS-unsigned.ipa"
 
