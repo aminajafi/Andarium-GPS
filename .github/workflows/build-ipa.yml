@@ -54,6 +54,11 @@ jobs:
           fi
           xcodebuild -downloadComponent MetalToolchain
           python3 --version
+          MESA_VENV="$RUNNER_TEMP/mesa-build-venv"
+          "$(brew --prefix python@3.12)/bin/python3.12" -m venv "$MESA_VENV"
+          "$MESA_VENV/bin/python" -m pip install --upgrade pip
+          "$MESA_VENV/bin/python" -m pip install mako packaging pyyaml
+          echo "UML_MESA_PYTHON=$MESA_VENV/bin/python" >> "$GITHUB_ENV"
           cmake --version
           ninja --version
 
