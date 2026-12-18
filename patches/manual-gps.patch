@@ -270,7 +270,7 @@
      }
  
      /// The Location switch. Turning it on asks iOS for access at once, the
-@@ -3236,6 +3248,8 @@
+@@ -3240,10 +3263,13 @@
              locationAwaitsSettings = false
              locationAsking = false
              guest?.location = false
@@ -324,7 +324,10 @@
          self.bluetooth = bluetooth
          self.clipboard = clipboard
          self.haptics = haptics
-@@ -115,6 +122,16 @@
+@@ -115,6 +124,17 @@
+         pendingCapacityGiB = try values.decodeIfPresent(Int.self, forKey: .pendingCapacityGiB)
+         microphone = try values.decode(Bool.self, forKey: .microphone)
+         location = try values.decodeIfPresent(Bool.self, forKey: .location) ?? false
 +        let latitude = try values.decodeIfPresent(Double.self, forKey: .manualLatitude)
 +        let longitude = try values.decodeIfPresent(Double.self, forKey: .manualLongitude)
 +        if let latitude, let longitude, latitude.isFinite, longitude.isFinite,
@@ -337,8 +340,8 @@
 +            manualLongitude = nil
 +        }
          bluetooth = try values.decodeIfPresent(Bool.self, forKey: .bluetooth) ?? false
-        clipboard = try values.decodeIfPresent(Bool.self, forKey: .clipboard) ?? false
-        includeInBackups = try values.decode(Bool.self, forKey: .includeInBackups)
+         clipboard = try values.decodeIfPresent(Bool.self, forKey: .clipboard) ?? false
+         includeInBackups = try values.decode(Bool.self, forKey: .includeInBackups)
 --- a/Andarium/AndariumCore/Sources/AndariumCore/LocationSession.swift
 +++ b/Andarium/AndariumCore/Sources/AndariumCore/LocationSession.swift
 @@ -126,6 +126,9 @@
@@ -425,10 +428,8 @@
 +                if let held { sink.report(held) }
 +            }
          } else if !want, locating {
-            locating = false
-            failure = nil
-            updates.stop()
-            sink.clear()
+             locating = false
+             failure = nil
 --- a/Andarium/AndariumCore/Tests/AndariumCoreTests/GuestAndLifecycleTests.swift
 +++ b/Andarium/AndariumCore/Tests/AndariumCoreTests/GuestAndLifecycleTests.swift
 @@ -21,6 +21,24 @@
